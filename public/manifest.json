@@ -1,0 +1,9 @@
+{
+  "short_name": "Nikita",
+  "name": "Nikita Containers",
+  "icons": [{"src":"logo.png","type":"image/png"}],
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#0072BC",
+  "background_color": "#ffffff"
+}
