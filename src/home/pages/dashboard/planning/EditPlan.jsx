@@ -1,3 +1,4 @@
+import ProtectedImage from "../../../components/ProtectedImage";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -587,7 +588,7 @@ function EditPlan() {
               maxHeight: "90vh", overflow:"auto", width:"min(900px,90vw)",
             }}
           >
-            <img
+            <ProtectedImage
               src={currentImage}
               alt="preview"
               style={{

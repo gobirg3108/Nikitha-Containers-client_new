@@ -108,6 +108,7 @@ export default function GoogleAuth() {
       const res = await server.post("/user/verify-otp", {
         empID,
         otp: otpCode,
+        challenge: sessionStorage.getItem("otpChallenge"),
       });
 
       if (res.data.success) {
@@ -125,7 +126,10 @@ export default function GoogleAuth() {
         inputsRef.current[0]?.focus();
       }
     } catch (error) {
-      console.error("OTP verification failed:", error);
+      if (error.response?.data?.restart) {
+        window.location.replace("/login");
+        return;
+      }
       showSnackbar(
         error.response?.data?.message ||
           "OTP verification failed. Please try again.",
@@ -178,7 +182,8 @@ export default function GoogleAuth() {
               mt: 2,
               display: "flex",
               justifyContent: "center",
-              gap: 1, width: "100%",
+              gap: 1,
+              width: "100%",
               pb: 1,
             }}
           >
@@ -194,18 +199,22 @@ export default function GoogleAuth() {
                 disabled={isVerifying}
                 error={snackbar.severity === "error" && snackbar.open}
                 inputProps={{
-                  maxLength: 1, inputMode: "numeric", "aria-label": "Digit " + (idx + 1),
+                  maxLength: 1,
+                  inputMode: "numeric",
+                  "aria-label": "Digit " + (idx + 1),
                   style: {
                     textAlign: "center",
                     fontSize: 20,
-                    width: "100%", minWidth: 0,
+                    width: "100%",
+                    minWidth: 0,
                     height: 56,
                     padding: "12px 8px",
                     boxSizing: "border-box",
                   },
                 }}
                 sx={{
-                  width: "100%", minWidth: 0,
+                  width: "100%",
+                  minWidth: 0,
                   "& .MuiOutlinedInput-root": {
                     "&.Mui-focused fieldset": {
                       borderColor:

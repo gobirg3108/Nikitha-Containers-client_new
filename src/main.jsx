@@ -8,6 +8,8 @@ import { Provider } from "react-redux";
 import store from "./app/store";
 import "react-toastify/dist/ReactToastify.css";
 
+import { startSession } from "./home/pages/login/authSession";
+startSession();
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <Provider store={store}>

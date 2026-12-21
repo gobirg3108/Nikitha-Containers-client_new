@@ -1,3 +1,4 @@
+import ProtectedImage from "../../../components/ProtectedImage";
 import OrderEditor from "../OrderEditor";
 import { useState, useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -488,7 +489,7 @@ function EditFlimPlate() {
         {/* File Preview Modal */}
         <Modal open={open} onClose={handleClose}>
           <Box sx={modalStyle}>
-            <img
+            <ProtectedImage
               src={currentImage}
               alt="Image Not Available"
               style={{

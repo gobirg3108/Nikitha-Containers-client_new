@@ -1,3 +1,4 @@
+import ProtectedImage from "../../../components/ProtectedImage";
 import { ProductionPage, Crew, Process, OutputFields } from "../Production";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -716,7 +717,7 @@ function EditVarnish() {
               maxHeight: "90vh", overflow: "auto", width: "min(900px, 90vw)",
             }}
           >
-            <img
+            <ProtectedImage
               src={currentImage}
               alt="preview"
               style={{

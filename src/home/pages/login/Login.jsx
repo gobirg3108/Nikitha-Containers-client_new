@@ -42,6 +42,7 @@ function Login() {
       // OTP Required For Admin
       if (res?.data?.success && res.data.requiredOTP) {
         sessionStorage.setItem("adminID", res.data.adminID);
+        sessionStorage.setItem("otpChallenge", res.data.challenge || "");
         setAuthPage(true);
         return;
       }
@@ -64,32 +65,65 @@ function Login() {
     <div className="nk-signin">
       <section className="nk-panel">
         <div className="nk-art" aria-hidden="true">
-          <div className="nk-tins"><i /><i /><i /></div>
+          <div className="nk-tins">
+            <i />
+            <i />
+            <i />
+          </div>
           <div>DESIGN　 /　 PLANNING　 /　 PRODUCTION</div>
         </div>
         <div className="nk-auth">
           <Brand />
-          {getAuthPage ? <GoogleAuth /> :
+          {getAuthPage ? (
+            <GoogleAuth />
+          ) : (
             <form onSubmit={handleLogin}>
               <h1>Sign in</h1>
               <p>Use your employee ID to access your workspace.</p>
-              {getLoginDetails && <Alert severity="error">{getLoginDetails}</Alert>}
-              <TextField label="Employee ID" autoComplete="username" fullWidth
+              {getLoginDetails && (
+                <Alert severity="error">{getLoginDetails}</Alert>
+              )}
+              <TextField
+                label="Employee ID"
+                autoComplete="username"
+                fullWidth
                 value={getLoginVal.empID}
-                onChange={e => setLoginVal({ ...getLoginVal, empID: e.target.value })} />
-              <TextField label="Password" type={visible ? "text" : "password"}
-                autoComplete="current-password" fullWidth value={getLoginVal.password}
-                onChange={e => setLoginVal({ ...getLoginVal, password: e.target.value })}
-                InputProps={{ endAdornment: (
-                  <IconButton aria-label={visible ? "Hide password" : "Show password"}
-                    onClick={() => setVisible(!visible)} edge="end">
-                    {visible ? <VisibilityOff /> : <Visibility />}
-                  </IconButton>
-                ) }} />
-              <Button type="submit" variant="contained" disabled={loading} fullWidth sx={{ py: 1.5 }}>
+                onChange={(e) =>
+                  setLoginVal({ ...getLoginVal, empID: e.target.value })
+                }
+              />
+              <TextField
+                label="Password"
+                type={visible ? "text" : "password"}
+                autoComplete="current-password"
+                fullWidth
+                value={getLoginVal.password}
+                onChange={(e) =>
+                  setLoginVal({ ...getLoginVal, password: e.target.value })
+                }
+                InputProps={{
+                  endAdornment: (
+                    <IconButton
+                      aria-label={visible ? "Hide password" : "Show password"}
+                      onClick={() => setVisible(!visible)}
+                      edge="end"
+                    >
+                      {visible ? <VisibilityOff /> : <Visibility />}
+                    </IconButton>
+                  ),
+                }}
+              />
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={loading}
+                fullWidth
+                sx={{ py: 1.5 }}
+              >
                 {loading ? "Signing in…" : "Sign in"}
               </Button>
-            </form>}
+            </form>
+          )}
         </div>
       </section>
     </div>

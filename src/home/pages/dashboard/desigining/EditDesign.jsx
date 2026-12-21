@@ -1,3 +1,4 @@
+import ProtectedImage from "../../../components/ProtectedImage";
 import OrderEditor from "../OrderEditor";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -222,6 +223,7 @@ const FileUpload = ({
       {file ? "Change" : "Upload"}
       <VisuallyHiddenInput
         type="file"
+        accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,.pdf"
         onChange={(e) => onFileUpload(componentName, e.target.files[0])}
       />
     </Button>
@@ -374,6 +376,10 @@ function EditDesign() {
 
   const handleFileUpload = (componentName, file) => {
     if (!file) return;
+    if (!/\.(png|jpe?g|gif|webp|bmp|tiff?|pdf)$/i.test(file.name)||file.size>20*1024*1024){
+      toast.error("Select an image or PDF up to 20 MB.");
+      return;
+    }
 
     setComponents((prev) => ({
       ...prev,
@@ -409,11 +415,11 @@ function EditDesign() {
   const handleArtworkView = () => {
     if (!salesOrder?.file_name || !salesOrder?.file_ext) return;
 
-    const imageUrl = `http://180.235.121.59:8001/artworkImages/${encodeURIComponent(
+    const imageUrl = `${server.defaults.imageURL}/artworkImages/${encodeURIComponent(
       salesOrder.file_name,
     )}.${salesOrder.file_ext}`;
 
-    console.log("imageUrl", imageUrl);
+
     setCurrentImage(imageUrl);
     setOpen(true);
   };
@@ -581,7 +587,7 @@ function EditDesign() {
         {/* File Preview Modal */}
         <Modal open={open} onClose={handleClose}>
           <Box sx={modalStyle}>
-            <img
+            <ProtectedImage
               src={currentImage}
               alt="Image Not Available"
               style={{
