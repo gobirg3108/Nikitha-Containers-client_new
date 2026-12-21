@@ -1,30 +1,57 @@
 import { lazy } from "react";
 
+const Management = lazy(() => import("./pages/admin/Management"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
-const CoatingDashboard = lazy(() => import("./pages/dashboard/coating/CoatingDashboard"));
+const CoatingDashboard = lazy(
+  () => import("./pages/dashboard/coating/CoatingDashboard"),
+);
 const EditCoating = lazy(() => import("./pages/dashboard/coating/EditCoating"));
-const DesigningDashboard = lazy(() => import("./pages/dashboard/desigining/DesigningDashboard"));
-const EditDesign = lazy(() => import("./pages/dashboard/desigining/EditDesign"));
+const DesigningDashboard = lazy(
+  () => import("./pages/dashboard/desigining/DesigningDashboard"),
+);
+const EditDesign = lazy(
+  () => import("./pages/dashboard/desigining/EditDesign"),
+);
 const EditPlan = lazy(() => import("./pages/dashboard/planning/EditPlan"));
 const Planning = lazy(() => import("./pages/dashboard/planning/Planning"));
 const EditPrint = lazy(() => import("./pages/dashboard/printing/EditPrint"));
-const PrintingManager = lazy(() => import("./pages/dashboard/printing/PrintingManager"));
-const Stores_dashboard = lazy(() => import("./pages/dashboard/stores/Stores_dashboard"));
+const PrintingManager = lazy(
+  () => import("./pages/dashboard/printing/PrintingManager"),
+);
+const Stores_dashboard = lazy(
+  () => import("./pages/dashboard/stores/Stores_dashboard"),
+);
 const Uploadsheet = lazy(() => import("./pages/dashboard/stores/Uploadsheet"));
 const CreateUser = lazy(() => import("./pages/user/CreateUser"));
 const SyncWithSo = lazy(() => import("./pages/dashboard/planning/SyncWithSO"));
-const PrintingTeamDashboard = lazy(() => import("./pages/dashboard/printingTeam/PrintingTeamDashboard"));
-const EditPrintingTeam = lazy(() => import("./pages/dashboard/printingTeam/EditPrintingTeam"));
-const MachineCalendar = lazy(() => import("./pages/dashboard/planning/MachineCalendar"));
-const FlimDashboard = lazy(() => import("./pages/dashboard/flimPlate/FlimDashboard"));
-const EditFlimPlate = lazy(() => import("./pages/dashboard/flimPlate/EditFlimPlate"));
-const Fabrication = lazy(() => import("./pages/dashboard/fabrication/Fabrication"));
-const EditFabrication = lazy(() => import("./pages/dashboard/fabrication/EditFabrication"));
+const PrintingTeamDashboard = lazy(
+  () => import("./pages/dashboard/printingTeam/PrintingTeamDashboard"),
+);
+const EditPrintingTeam = lazy(
+  () => import("./pages/dashboard/printingTeam/EditPrintingTeam"),
+);
+const MachineCalendar = lazy(
+  () => import("./pages/dashboard/planning/MachineCalendar"),
+);
+const FlimDashboard = lazy(
+  () => import("./pages/dashboard/flimPlate/FlimDashboard"),
+);
+const EditFlimPlate = lazy(
+  () => import("./pages/dashboard/flimPlate/EditFlimPlate"),
+);
+const Fabrication = lazy(
+  () => import("./pages/dashboard/fabrication/Fabrication"),
+);
+const EditFabrication = lazy(
+  () => import("./pages/dashboard/fabrication/EditFabrication"),
+);
 const MachineConfig = lazy(() => import("./pages/machine/MachineConfig"));
 const EmployeeConfig = lazy(() => import("./pages/user/EmployeeConfig"));
 const Varnish = lazy(() => import("./pages/dashboard/varnish/Varnish"));
 const EditVarnish = lazy(() => import("./pages/dashboard/varnish/EditVarnish"));
-const EditDispatch = lazy(() => import("./pages/dashboard/dispatch/EditDispatch"));
+const EditDispatch = lazy(
+  () => import("./pages/dashboard/dispatch/EditDispatch"),
+);
 const Dispatch = lazy(() => import("./pages/dashboard/dispatch/Dispatch"));
 
 export const ROUTE_CONFIG = {
@@ -135,6 +162,7 @@ export const ROUTE_CONFIG = {
   ],
   Admin: [
     { path: "/admin_dashboard", component: AdminDashboard, key: "All" },
+    { path: "/management_dashboard", component: Management, key: "All" },
     { path: "/create_user", component: CreateUser, key: "All" },
     { path: "/machine_config", component: MachineConfig, key: "All" },
     { path: "/employee_config", component: EmployeeConfig, key: "All" },

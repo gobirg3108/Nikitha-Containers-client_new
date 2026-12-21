@@ -1,3 +1,4 @@
+import AlertBell from "./AlertBell";
 import { IconButton, Button } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -26,6 +27,7 @@ export default function Topbar({ onToggleSidebar, expanded, access, title }) {
       </IconButton>
       <span>{access}　/</span>
       <strong>{title}</strong>
+      <AlertBell access={access} />
       <Button aria-label="Logout" onClick={logout} startIcon={<LogoutIcon />}>
         Logout
       </Button>

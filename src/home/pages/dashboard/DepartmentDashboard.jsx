@@ -1,3 +1,5 @@
+import { useState } from "react";
+import OrderTracking from "./OrderTracking";
 import useDepartmentPage from "./useDepartmentPage";
 import { Alert, Button, Tooltip, useMediaQuery } from "@mui/material";
 import ListAlt from "@mui/icons-material/ListAlt";
@@ -41,7 +43,30 @@ function Status({ row, table }) {
 }
 
 const columns = [
-  { accessorKey: "saleorder_no", header: "SO No", size: 100 },
+  {
+    accessorKey: "saleorder_no",
+    header: "SO No",
+    size: 118,
+    Cell: ({ row, table, cell }) => (
+      <div>
+        {cell.getValue()}
+        <br />
+        <Button
+          size="small"
+          sx={{ minWidth: 0, p: 0, textTransform: "none" }}
+          aria-label={
+            "Track SO " + cell.getValue() + " line " + row.original.item_line_no
+          }
+          onClick={(e) => {
+            e.stopPropagation();
+            table.options.meta.track(row.original);
+          }}
+        >
+          Track
+        </Button>
+      </div>
+    ),
+  },
   { accessorKey: "customer_name", header: "Customer", size: 210 },
   { accessorKey: "item_description", header: "Size", size: 135 },
   {
@@ -112,6 +137,7 @@ export default function DepartmentDashboard({ title, editor }) {
     controls,
   } = useDepartmentPage(editor);
   const { rows: data, counts, total } = page;
+  const [tracking, track] = useState(null);
   const mobile = useMediaQuery("(max-width:700px)");
   return (
     <section className="nd-page">
@@ -149,10 +175,11 @@ export default function DepartmentDashboard({ title, editor }) {
           </button>
         ))}
       </div>
+      {tracking && <OrderTracking order={tracking} close={() => track(null)} />}
       <MaterialReactTable
         columns={mobile ? mobileColumns : columns}
         data={data}
-        meta={{ getStatusText, getPendingReason }}
+        meta={{ getStatusText, getPendingReason, track }}
         manualPagination
         manualSorting
         manualFiltering

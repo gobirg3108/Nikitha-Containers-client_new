@@ -265,7 +265,7 @@ function EditDesign() {
   const initialComp = {
     unique_id: salesOrder?.unique_id || "",
     saleorder_no: salesOrder?.saleorder_no || "",
-    item_line_no: salesOrder?.item_line_no || "",
+    item_line_no: salesOrder?.item_line_no ?? "",
     posting_date: salesOrder?.posting_date
       ? new Date(salesOrder?.posting_date).toISOString().split("T")[0]
       : "",

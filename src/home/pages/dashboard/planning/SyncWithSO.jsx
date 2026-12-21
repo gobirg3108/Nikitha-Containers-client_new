@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import React, { useEffect, useState, useRef } from "react";
 import {
   Button,
@@ -71,7 +72,9 @@ function Lines({ group, snapshot, show, cancel }) {
   if (!rows) return <LinearProgress />;
   return (
     <div className="so-lines">
-      {!rows.length && <Alert severity="info">No order lines match this filter.</Alert>}
+      {!rows.length && (
+        <Alert severity="info">No order lines match this filter.</Alert>
+      )}
       <table aria-label={group.name + " sales orders"}>
         <thead>
           <tr>
@@ -125,7 +128,10 @@ function Lines({ group, snapshot, show, cancel }) {
                 </td>
                 <td data-label="Action">
                   <button
-                    title="Cancel order line locally" aria-label={"Cancel SO " + r.saleorder_no + " line " + r.item_line_no}
+                    title="Cancel order line locally"
+                    aria-label={
+                      "Cancel SO " + r.saleorder_no + " line " + r.item_line_no
+                    }
                     disabled={closed}
                     className="so-delete"
                     onClick={() => cancel(r)}
@@ -174,6 +180,11 @@ export default function SyncWithSO() {
     lastSync,
   } = useOrderPage("/sap/customers");
   const reviews = useRef(null);
+  const location = useLocation();
+  useEffect(() => {
+    const id = location.state?.alertReview;
+    if (typeof id === "string" && id) reviews.current?.show(id);
+  }, [location.key]);
   const [target, setTarget] = useState(null);
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState(null);
@@ -230,13 +241,25 @@ export default function SyncWithSO() {
           ["Total units", stats.totalQty, Inventory2Outlined],
           ["To review", stats.pending, WarningAmber],
         ].map(([label, count, Icon]) => (
-          <div key={label}><span>{label}</span><b>{loading ? "…" : fmt(count)}</b><Icon /></div>
+          <div key={label}>
+            <span>{label}</span>
+            <b>{loading ? "…" : fmt(count)}</b>
+            <Icon />
+          </div>
         ))}
       </div>
       <div className="so-head so-tools">
         <h2>Customer orders</h2>
         {(search || filterStatus !== "all") && (
-          <Button size="small" onClick={() => {setSearch(""); setFilterStatus("all");}}>Clear filters</Button>
+          <Button
+            size="small"
+            onClick={() => {
+              setSearch("");
+              setFilterStatus("all");
+            }}
+          >
+            Clear filters
+          </Button>
         )}
         <TextField
           size="small"
