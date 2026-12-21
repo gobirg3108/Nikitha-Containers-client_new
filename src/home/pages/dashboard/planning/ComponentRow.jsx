@@ -13,7 +13,6 @@ import InfoIcon from "@mui/icons-material/Info";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 
-import { useDesign } from "../../../../API/Design_API";
 import server from "../../../../server/server";
 import {
   ShiftDialog,
@@ -230,9 +229,9 @@ const ComponentRow = ({
   crossOrderShiftMap = {},
   currentUniqueId,
   sectionMachine,
+  machineConfig,
 }) => {
   const navigate = useNavigate();
-  const machineConfig = useMachineConfig();
 
   const [processRows, setProcessRows] = useState([]);
   const [openShiftDialog, setOpenShiftDialog] = useState(false);
@@ -435,7 +434,9 @@ const ComponentRow = ({
     const machine = processRows[rowIndex]?.machine;
     const rate = Number(getCapacity(machine));
     if (!Number.isFinite(rate) || rate <= 0) {
-      toast.error("Check machine capacity. Sheets per hour must be greater than zero.");
+      toast.error(
+        "Check machine capacity. Sheets per hour must be greater than zero.",
+      );
       return;
     }
     if (!Number.isFinite(Number(component?.sheets) / rate)) {
@@ -549,13 +550,19 @@ const ComponentRow = ({
         const summary = getShiftSummary(row);
 
         return (
-          <div className="np-grid np-row" key={index} role="group" aria-label={name + " " + row.process}>
+          <div
+            className="np-grid np-row"
+            key={index}
+            role="group"
+            aria-label={name + " " + row.process}
+          >
             <div data-label="Component">
               <div className="np-name">{name}</div>
             </div>
             <div data-label="Sheet size">
               <div className="np-field">
-                <TextField inputProps={{"aria-label": name + " Sheet size"}}
+                <TextField
+                  inputProps={{ "aria-label": name + " Sheet size" }}
                   size="small"
                   value={`${component?.length} X ${component?.breadth} X ${component?.thickness}`}
                   disabled
@@ -564,7 +571,8 @@ const ComponentRow = ({
             </div>
             <div data-label="Sheets">
               <div className="np-field">
-                <Tooltip describeChild
+                <Tooltip
+                  describeChild
                   title={
                     row.machine
                       ? (() => {
@@ -580,7 +588,8 @@ const ComponentRow = ({
                   }
                   arrow
                 >
-                  <TextField inputProps={{"aria-label": name + " Sheets"}}
+                  <TextField
+                    inputProps={{ "aria-label": name + " Sheets" }}
                     size="small"
                     type="number"
                     label={originalSheets ? `${originalSheets}` : ""}
@@ -597,18 +606,28 @@ const ComponentRow = ({
               </div>
             </div>
             <div data-label="Source">
-              <button className="np-view" onClick={() => onViewFile(name)} aria-label={"View file for " + name}>
+              <button
+                className="np-view"
+                onClick={() => onViewFile(name)}
+                aria-label={"View file for " + name}
+              >
                 <VisibilityIcon fontSize="small" /> View
               </button>
             </div>
             <div data-label="Process">
               <div className="np-field">
-                <TextField inputProps={{"aria-label": name + " Process"}} size="small" value={row.process} disabled />
+                <TextField
+                  inputProps={{ "aria-label": name + " Process" }}
+                  size="small"
+                  value={row.process}
+                  disabled
+                />
               </div>
             </div>
             <div data-label="Start date">
               <div className="np-field">
-                <TextField inputProps={{"aria-label": name + " Start date"}}
+                <TextField
+                  inputProps={{ "aria-label": name + " Start date" }}
                   type="date"
                   size="small"
                   value={row.startDate}
@@ -628,12 +647,14 @@ const ComponentRow = ({
             </div>
             <div data-label="End date">
               <div className="np-field">
-                <Tooltip describeChild
+                <Tooltip
+                  describeChild
                   title="Changing end date clears existing shifts — re-open Shift dialog to re-plan"
                   arrow
                   placement="top"
                 >
-                  <TextField inputProps={{"aria-label": name + " End date"}}
+                  <TextField
+                    inputProps={{ "aria-label": name + " End date" }}
                     type="date"
                     size="small"
                     value={row.endDate}
@@ -651,7 +672,8 @@ const ComponentRow = ({
             </div>
             <div data-label="Shift">
               <div className="np-field">
-                <Tooltip describeChild
+                <Tooltip
+                  describeChild
                   title={
                     summary ? `Allocated: ${summary}` : "Select dates first"
                   }
@@ -694,13 +716,16 @@ const ComponentRow = ({
             </div>
             <div data-label="Info">
               <div className="np-field">
-                <IconButton aria-label={"Production info for " + name}
+                <IconButton
+                  aria-label={"Production info for " + name}
                   sx={{ cursor: "pointer", color: "#0a85cb" }}
                   onClick={() => {
                     setInfoData(calculateInfoData(row));
                     setOpenInfoDialog(true);
                   }}
-                ><InfoIcon fontSize="small" /></IconButton>
+                >
+                  <InfoIcon fontSize="small" />
+                </IconButton>
               </div>
             </div>
           </div>

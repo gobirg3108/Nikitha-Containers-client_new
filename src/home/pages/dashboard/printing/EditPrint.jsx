@@ -1,3 +1,4 @@
+import useWorkflow from "../useWorkflow";
 import ProtectedImage from "../../../components/ProtectedImage";
 import OrderEditor from "../OrderEditor";
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
@@ -42,7 +43,18 @@ const VarnishModal = lazy(() =>
   })),
 );
 
-const headers = ["Component", "Length", "Breadth", "Thickness", "Ups", "Sheets", "Source file", "Coating", "Print colour", "Varnish"];
+const headers = [
+  "Component",
+  "Length",
+  "Breadth",
+  "Thickness",
+  "Ups",
+  "Sheets",
+  "Source file",
+  "Coating",
+  "Print colour",
+  "Varnish",
+];
 
 // Component Row Start Here
 const ComponentRow = ({
@@ -158,7 +170,8 @@ const ComponentRow = ({
         <Box sx={{ display: "flex", alignItems: "center", columnGap: 2.5 }}>
           <div className="ne-content">
             <button
-              className="ne-view" aria-label={"View Source file for " + name}
+              className="ne-view"
+              aria-label={"View Source file for " + name}
               onClick={() => onViewFile(name)}
               style={{ cursor: "pointer" }}
             >
@@ -213,6 +226,7 @@ function EditPrint() {
   const navigate = useNavigate();
   const location = useLocation();
   const { design } = location?.state || {};
+  const flow = useWorkflow(design, "printingmanager");
 
   const [formData] = useState({
     customer_name: design?.customer_name || "",
@@ -387,8 +401,6 @@ function EditPrint() {
     }));
   };
 
-
-
   // Handle Coating Modal
   const handleCoatingModal = (name) => {
     setSelectedComponent(name);
@@ -509,7 +521,7 @@ function EditPrint() {
     };
 
     try {
-      await server.post("/design/add", payload);
+      if (!(await flow.save(payload))) return;
 
       if (type === "PENDING") {
         toast.error("Design moved to Pending");
@@ -538,13 +550,16 @@ function EditPrint() {
     transform: "translate(-50%, -50%)",
     outline: 0,
     maxWidth: "90vw",
-    maxHeight: "90vh", overflow: "auto", width: "min(900px, 90vw)",
+    maxHeight: "90vh",
+    overflow: "auto",
+    width: "min(900px, 90vw)",
   };
 
   return (
     <Box>
       <Box>
         <OrderEditor
+          flow={flow}
           stage="print"
           order={formData}
           headers={headers}
@@ -553,27 +568,27 @@ function EditPrint() {
           onPending={() => setOpenPending(true)}
           onSubmit={() => handleSubmit("FINAL")}
         >
-            {Object.entries(components)
-              .filter(([key]) =>
-                Object.keys(design?.components || {}).includes(key),
-              )
-              .map(([key, component]) => (
-                <ComponentRow
-                  key={key}
-                  component={component}
-                  name={key}
-                  onViewFile={handleViewFile}
-                  onOpenCoating={handleCoatingModal}
-                  selectedCoating={selectedCoating}
-                  onOpenColor={handleColorModal}
-                  selectedColor={selectedColor}
-                  onOpenVarnish={handleVarnishModal}
-                  selectedVarnish={selectedVarnish}
-                  onChangeField={handleComponentChange}
-                  totalQty={design?.item_quantity}
-                  isFieldModified={isFieldModified}
-                />
-              ))}
+          {Object.entries(components)
+            .filter(([key]) =>
+              Object.keys(design?.components || {}).includes(key),
+            )
+            .map(([key, component]) => (
+              <ComponentRow
+                key={key}
+                component={component}
+                name={key}
+                onViewFile={handleViewFile}
+                onOpenCoating={handleCoatingModal}
+                selectedCoating={selectedCoating}
+                onOpenColor={handleColorModal}
+                selectedColor={selectedColor}
+                onOpenVarnish={handleVarnishModal}
+                selectedVarnish={selectedVarnish}
+                onChangeField={handleComponentChange}
+                totalQty={design?.item_quantity}
+                isFieldModified={isFieldModified}
+              />
+            ))}
         </OrderEditor>
 
         {/* File Preview Modal */}
@@ -593,7 +608,8 @@ function EditPrint() {
         </Modal>
 
         {/* Pending Dialouge */}
-        <Dialog className="ne-dialog"
+        <Dialog
+          className="ne-dialog"
           open={openPending}
           onClose={() => setOpenPending(false)}
           maxWidth="sm"
@@ -610,7 +626,8 @@ function EditPrint() {
               Pending
             </Typography>
 
-            <IconButton aria-label="Close"
+            <IconButton
+              aria-label="Close"
               onClick={() => setOpenPending(false)}
               sx={{ color: "#3b3b3b" }}
             >
@@ -620,11 +637,12 @@ function EditPrint() {
 
           <DialogContent dividers>
             <Grid container spacing={2}>
-              <Grid size={{xs:12,sm:5}}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <Typography>Reason for Pending</Typography>
               </Grid>
-              <Grid size={{xs:12,sm:7}}>
-                <Select inputProps={{"aria-label":"Pending reason"}}
+              <Grid size={{ xs: 12, sm: 7 }}>
+                <Select
+                  inputProps={{ "aria-label": "Pending reason" }}
                   fullWidth
                   size="small"
                   value={pendingData?.reason ?? ""}
@@ -651,11 +669,11 @@ function EditPrint() {
 
               {pendingData.reason === "Others" && (
                 <>
-                  <Grid size={{xs:12,sm:5}}>
+                  <Grid size={{ xs: 12, sm: 5 }}>
                     <Typography>Enter Reason</Typography>
                   </Grid>
 
-                  <Grid size={{xs:12,sm:7}}>
+                  <Grid size={{ xs: 12, sm: 7 }}>
                     <TextField
                       autoFocus
                       fullWidth

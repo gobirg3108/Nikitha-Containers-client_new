@@ -1,3 +1,4 @@
+import useWorkflow from "../useWorkflow";
 import ProtectedImage from "../../../components/ProtectedImage";
 import { ProductionPage, FinishRow, Fact } from "../Production";
 import { useEffect, useMemo, useState } from "react";
@@ -44,7 +45,6 @@ const COMPONENT_NAMES = [
 
 // Helper Functions
 
-
 // Cell Component
 const ComponentRow = ({ component, name, onViewFile, totalQty, design }) => {
   const designSheets = component.sheets || "";
@@ -57,8 +57,13 @@ const ComponentRow = ({ component, name, onViewFile, totalQty, design }) => {
   const fabComp = design?.fabrication_work_details?.components?.[name] || {};
 
   return (
-    <FinishRow name={name} component={component} onViewFile={onViewFile}
-      sheets={designSheets} calculated={calculatedSheets}>
+    <FinishRow
+      name={name}
+      component={component}
+      onViewFile={onViewFile}
+      sheets={designSheets}
+      calculated={calculatedSheets}
+    >
       <Fact label="Printed sheets">{fabComp.printed_sheets ?? "–"}</Fact>
       <Fact label="Rejected sheets">{fabComp.rejected_sheets ?? "–"}</Fact>
     </FinishRow>
@@ -70,8 +75,9 @@ function EditDispatch() {
   const navigate = useNavigate();
   const location = useLocation();
   const { design } = location?.state || {};
+  const flow = useWorkflow(design, "dispatch");
 
-  const draftKey = `dispatch_draft_${design?.unique_id}`;
+  const draftKey = `dispatch_draft_${design?.unique_id}_v${flow.version}`;
 
   // State
   const [open, setOpen] = useState(false);
@@ -250,7 +256,7 @@ function EditDispatch() {
         }),
       };
 
-      await server.post("/design/add", payload);
+      if (!(await flow.save(payload))) return;
       sessionStorage.removeItem(draftKey);
       toast[type === "PENDING" ? "info" : "success"](
         type === "PENDING" ? "Moved to Pending" : "Dispatch Saved Successfully",
@@ -258,7 +264,7 @@ function EditDispatch() {
       navigate("/dispatch_dashboard");
     } catch (error) {
       console.error(error);
-      toast.error("Failed to Save Dispatch");
+      toast.error(error.response?.data?.message || "Failed to Save Dispatch");
     }
   };
 
@@ -272,28 +278,38 @@ function EditDispatch() {
   return (
     <Box>
       <Box>
-        <ProductionPage title="Dispatch" dashboard="/dispatch_dashboard"
-          order={formData} artwork={design?.art_work} onView={handleArtworkView}
-          onCancel={handleCancel} onPending={() => setOpenPending(true)} onSubmit={() => handleSubmit("FINAL")}>
-        <section className="pr-panel">
-          <div className="pr-title"><h2>Fabrication output</h2></div>
-          <div className="pr-list">
-            {Object.entries(components)
-              .filter(([key]) =>
-                Object.keys(design?.components || {}).includes(key),
-              )
-              .map(([key, component]) => (
-                <ComponentRow
-                  key={key}
-                  component={component}
-                  name={key}
-                  onViewFile={handleViewFile}
-                  totalQty={design?.item_quantity}
-                  design={design}
-                />
-              ))}
-          </div>
-        </section>
+        <ProductionPage
+          flow={flow}
+          title="Dispatch"
+          dashboard="/dispatch_dashboard"
+          order={formData}
+          artwork={design?.art_work}
+          onView={handleArtworkView}
+          onCancel={handleCancel}
+          onPending={() => setOpenPending(true)}
+          onSubmit={() => handleSubmit("FINAL")}
+        >
+          <section className="pr-panel">
+            <div className="pr-title">
+              <h2>Fabrication output</h2>
+            </div>
+            <div className="pr-list">
+              {Object.entries(components)
+                .filter(([key]) =>
+                  Object.keys(design?.components || {}).includes(key),
+                )
+                .map(([key, component]) => (
+                  <ComponentRow
+                    key={key}
+                    component={component}
+                    name={key}
+                    onViewFile={handleViewFile}
+                    totalQty={design?.item_quantity}
+                    design={design}
+                  />
+                ))}
+            </div>
+          </section>
         </ProductionPage>
 
         {/* File Preview Modal */}
@@ -306,7 +322,9 @@ function EditDispatch() {
               transform: "translate(-50%, -50%)",
               outline: 0,
               maxWidth: "90vw",
-              maxHeight: "90vh", overflow: "auto", width: "min(900px, 90vw)",
+              maxHeight: "90vh",
+              overflow: "auto",
+              width: "min(900px, 90vw)",
             }}
           >
             <ProtectedImage
@@ -323,7 +341,8 @@ function EditDispatch() {
         </Modal>
 
         {/* Pending Dialog */}
-        <Dialog className="pr-dialog"
+        <Dialog
+          className="pr-dialog"
           open={openPending}
           onClose={() => setOpenPending(false)}
           maxWidth="sm"
@@ -336,7 +355,8 @@ function EditDispatch() {
             <Typography variant="h6" fontWeight="bold" color="text.primary">
               Pending
             </Typography>
-            <IconButton aria-label="Close"
+            <IconButton
+              aria-label="Close"
               onClick={() => setOpenPending(false)}
               sx={{ color: "#3b3b3b" }}
             >
@@ -346,11 +366,12 @@ function EditDispatch() {
 
           <DialogContent dividers>
             <Grid container spacing={2}>
-              <Grid size={{xs:12,sm:5}}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <Typography>Reason for Pending</Typography>
               </Grid>
-              <Grid size={{xs:12,sm:7}}>
-                <Select inputProps={{"aria-label":"Pending reason"}}
+              <Grid size={{ xs: 12, sm: 7 }}>
+                <Select
+                  inputProps={{ "aria-label": "Pending reason" }}
                   fullWidth
                   size="small"
                   value={pendingData?.reason ?? ""}
@@ -373,10 +394,10 @@ function EditDispatch() {
 
               {pendingData.reason === "Others" && (
                 <>
-                  <Grid size={{xs:12,sm:5}}>
+                  <Grid size={{ xs: 12, sm: 5 }}>
                     <Typography>Enter Reason</Typography>
                   </Grid>
-                  <Grid size={{xs:12,sm:7}}>
+                  <Grid size={{ xs: 12, sm: 7 }}>
                     <TextField
                       autoFocus
                       fullWidth
@@ -400,7 +421,8 @@ function EditDispatch() {
 
           <DialogActions sx={{ justifyContent: "flex-end", p: 2, gap: 2 }}>
             <Button
-              variant="outlined" color="inherit"
+              variant="outlined"
+              color="inherit"
               onClick={() => setOpenPending(false)}
               sx={{ minWidth: 100 }}
             >

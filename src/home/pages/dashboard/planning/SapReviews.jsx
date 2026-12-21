@@ -41,10 +41,14 @@ const timestamp = (v) =>
   new Date(v).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 
 function quantityDelta({ sapQty, designQty }) {
-  if ([sapQty, designQty].some(q => q == null || String(q).trim() === "")) return "–";
+  if ([sapQty, designQty].some((q) => q == null || String(q).trim() === ""))
+    return "–";
   const diff = Number(sapQty) - Number(designQty);
   return Number.isFinite(diff)
-    ? diff.toLocaleString("en-IN", { signDisplay: "exceptZero", maximumFractionDigits: 10 })
+    ? diff.toLocaleString("en-IN", {
+        signDisplay: "exceptZero",
+        maximumFractionDigits: 10,
+      })
     : "–";
 }
 
@@ -207,7 +211,13 @@ export default function SapReviews({ reviewRef, onDecision }) {
           </Button>
         </Box>
       )}
-      <Dialog className="np-dialog np-review" open={open} onClose={close} fullWidth maxWidth="md">
+      <Dialog
+        className="np-dialog np-review"
+        open={open}
+        onClose={close}
+        fullWidth
+        maxWidth="md"
+      >
         <DialogTitle>
           {detail
             ? "SO " + detail.order + " · Line " + detail.line
@@ -244,45 +254,47 @@ export default function SapReviews({ reviewRef, onDecision }) {
                   All changes
                 </Button>
               </Box>
-              <div className="np-table"><Table size="small">
-                <TableHead>
-                  <TableRow>
-                    {[
-                      "SO / Line",
-                      "Customer",
-                      "SAP qty",
-                      "Design qty",
-                      "Stage",
-                      "Review",
-                    ].map((h) => (
-                      <TableCell key={h}>{h}</TableCell>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell>
-                        {r.order} / {r.line}
-                        {r.cancelled && (
-                          <Typography color="error" variant="body2">
-                            SAP cancelled
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell>{r.customer}</TableCell>
-                      <TableCell>{r.sapQty}</TableCell>
-                      <TableCell>{r.designQty ?? "—"}</TableCell>
-                      <TableCell>{r.phase}</TableCell>
-                      <TableCell>
-                        <Button disabled={busy} onClick={() => inspect(r.id)}>
-                          {label(r)}
-                        </Button>
-                      </TableCell>
+              <div className="np-table">
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      {[
+                        "SO / Line",
+                        "Customer",
+                        "SAP qty",
+                        "Design qty",
+                        "Stage",
+                        "Review",
+                      ].map((h) => (
+                        <TableCell key={h}>{h}</TableCell>
+                      ))}
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table></div>
+                  </TableHead>
+                  <TableBody>
+                    {rows.map((r) => (
+                      <TableRow key={r.id}>
+                        <TableCell>
+                          {r.order} / {r.line}
+                          {r.cancelled && (
+                            <Typography color="error" variant="body2">
+                              SAP cancelled
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell>{r.customer}</TableCell>
+                        <TableCell>{r.sapQty}</TableCell>
+                        <TableCell>{r.designQty ?? "—"}</TableCell>
+                        <TableCell>{r.phase}</TableCell>
+                        <TableCell>
+                          <Button disabled={busy} onClick={() => inspect(r.id)}>
+                            {label(r)}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
               {!rows.length && (
                 <Typography sx={{ mt: 2 }}>No matching changes.</Typography>
               )}
@@ -290,12 +302,22 @@ export default function SapReviews({ reviewRef, onDecision }) {
           ) : (
             <>
               <div className="np-customer">
-                <strong>{detail.customer}</strong><span>{detail.phase}</span>
+                <strong>{detail.customer}</strong>
+                <span>{detail.phase}</span>
               </div>
               <dl className="np-compare">
-                <div><dt>Design quantity</dt><dd>{detail.designQty ?? "–"}</dd></div>
-                <div><dt>SAP quantity</dt><dd>{detail.sapQty ?? "–"}</dd></div>
-                <div><dt>SAP minus design</dt><dd>{quantityDelta(detail)}</dd></div>
+                <div>
+                  <dt>Design quantity</dt>
+                  <dd>{detail.designQty ?? "–"}</dd>
+                </div>
+                <div>
+                  <dt>SAP quantity</dt>
+                  <dd>{detail.sapQty ?? "–"}</dd>
+                </div>
+                <div>
+                  <dt>SAP minus design</dt>
+                  <dd>{quantityDelta(detail)}</dd>
+                </div>
               </dl>
               {detail.cancelled && (
                 <Alert severity="error">
@@ -309,7 +331,7 @@ export default function SapReviews({ reviewRef, onDecision }) {
                     : detail.decision === "KEEP"
                       ? "Existing design quantity approved."
                       : detail.actions.includes("REVISE")
-                        ? "Approve redesign to let the designer save the SAP quantity, or retain the current design quantity."
+                        ? "Approving redesign requires the designer to save the SAP quantity and Printing Manager and Film Plate to confirm again. Keep retains the current design quantity."
                         : "Quantity is locked. Approve the existing quantity only after verifying the production plan."}
                 </Alert>
               )}
@@ -325,7 +347,8 @@ export default function SapReviews({ reviewRef, onDecision }) {
                       multiline
                       required
                       label="Review note"
-                      minRows={2} helperText={reason.length + " / 500"}
+                      minRows={2}
+                      helperText={reason.length + " / 500"}
                       value={reason}
                       inputProps={{ maxLength: 500 }}
                       onChange={(e) => setReason(e.target.value)}

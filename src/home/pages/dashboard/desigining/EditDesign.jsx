@@ -1,3 +1,4 @@
+import useWorkflow from "../useWorkflow";
 import ProtectedImage from "../../../components/ProtectedImage";
 import OrderEditor from "../OrderEditor";
 import { useState, useEffect, useMemo, useRef } from "react";
@@ -26,8 +27,16 @@ import server from "../../../../server/server";
 import { toast } from "react-toastify";
 import CloseIcon from "@mui/icons-material/Close";
 
-
-const headers = ["Select", "Component", "Length", "Breadth", "Thickness", "Ups", "Sheets", "Source file"];
+const headers = [
+  "Select",
+  "Component",
+  "Length",
+  "Breadth",
+  "Thickness",
+  "Ups",
+  "Sheets",
+  "Source file",
+];
 
 const VisuallyHiddenInput = styled("input")({
   clip: "rect(0 0 0 0)",
@@ -251,6 +260,7 @@ function EditDesign() {
   const navigate = useNavigate();
   const location = useLocation();
   const { salesOrder, design } = location.state || {};
+  const flow = useWorkflow(design, "design");
 
   const initialComp = {
     unique_id: salesOrder?.unique_id || "",
@@ -259,7 +269,7 @@ function EditDesign() {
     posting_date: salesOrder?.posting_date
       ? new Date(salesOrder?.posting_date).toISOString().split("T")[0]
       : "",
-    item_quantity: salesOrder?.item_quantity || "",
+    item_quantity: flow.quantity ?? salesOrder?.item_quantity ?? "",
     art_work: design?.art_work || salesOrder?.art_work || "NA",
     item_description:
       design?.item_description || salesOrder?.item_description || "",
@@ -269,7 +279,7 @@ function EditDesign() {
     telephone: design?.telephone || salesOrder?.telephone || "",
   };
 
-  const [formData] = useState(initialComp);
+  const formData = initialComp;
 
   const createComponent = () => ({
     selected: false,
@@ -362,8 +372,6 @@ function EditDesign() {
     }
   };
 
-
-
   const handleComponentChange = (componentName, field, value) => {
     setComponents((prev) => ({
       ...prev,
@@ -376,7 +384,10 @@ function EditDesign() {
 
   const handleFileUpload = (componentName, file) => {
     if (!file) return;
-    if (!/\.(png|jpe?g|gif|webp|bmp|tiff?|pdf)$/i.test(file.name)||file.size>20*1024*1024){
+    if (
+      !/\.(png|jpe?g|gif|webp|bmp|tiff?|pdf)$/i.test(file.name) ||
+      file.size > 20 * 1024 * 1024
+    ) {
       toast.error("Select an image or PDF up to 20 MB.");
       return;
     }
@@ -418,7 +429,6 @@ function EditDesign() {
     const imageUrl = `${server.defaults.imageURL}/artworkImages/${encodeURIComponent(
       salesOrder.file_name,
     )}.${salesOrder.file_ext}`;
-
 
     setCurrentImage(imageUrl);
     setOpen(true);
@@ -522,9 +532,7 @@ function EditDesign() {
     );
 
     try {
-      await server.post("/design/add", formDataToSend, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      if (!(await flow.save(formDataToSend))) return;
 
       if (type === "PENDING") {
         toast.error("Design moved to Pending");
@@ -554,13 +562,16 @@ function EditDesign() {
     transform: "translate(-50%, -50%)",
     outline: 0,
     maxWidth: "90vw",
-    maxHeight: "90vh", overflow: "auto", width: "min(900px, 90vw)",
+    maxHeight: "90vh",
+    overflow: "auto",
+    width: "min(900px, 90vw)",
   };
 
   return (
     <Box>
       <Box>
         <OrderEditor
+          flow={flow}
           stage="design"
           order={formData}
           headers={headers}
@@ -569,19 +580,19 @@ function EditDesign() {
           onPending={() => setOpenPending(true)}
           onSubmit={() => handleSubmit("FINAL")}
         >
-            {Object.entries(components).map(([key, component]) => (
-              <ComponentRow
-                key={key}
-                component={component}
-                name={key}
-                onDataChange={handleComponentChange}
-                onFileUpload={handleFileUpload}
-                onViewFile={handleViewFile}
-                totalQty={formData?.item_quantity}
-                isSubmitted={isSubmitted}
-                resetSubmitState={resetSubmitState}
-              />
-            ))}
+          {Object.entries(components).map(([key, component]) => (
+            <ComponentRow
+              key={key}
+              component={component}
+              name={key}
+              onDataChange={handleComponentChange}
+              onFileUpload={handleFileUpload}
+              onViewFile={handleViewFile}
+              totalQty={formData?.item_quantity}
+              isSubmitted={isSubmitted}
+              resetSubmitState={resetSubmitState}
+            />
+          ))}
         </OrderEditor>
 
         {/* File Preview Modal */}
@@ -602,7 +613,8 @@ function EditDesign() {
       </Box>
 
       {/* Pending Dialouge */}
-      <Dialog className="ne-dialog"
+      <Dialog
+        className="ne-dialog"
         open={openPending}
         onClose={() => setOpenPending(false)}
         maxWidth="sm"
@@ -619,7 +631,8 @@ function EditDesign() {
             Pending
           </Typography>
 
-          <IconButton aria-label="Close"
+          <IconButton
+            aria-label="Close"
             onClick={() => setOpenPending(false)}
             sx={{ color: "#3b3b3b" }}
           >
@@ -629,11 +642,12 @@ function EditDesign() {
 
         <DialogContent dividers>
           <Grid container spacing={2}>
-            <Grid size={{xs:12,sm:5}}>
+            <Grid size={{ xs: 12, sm: 5 }}>
               <Typography>Reason for Pending</Typography>
             </Grid>
-            <Grid size={{xs:12,sm:7}}>
-              <Select inputProps={{"aria-label":"Pending reason"}}
+            <Grid size={{ xs: 12, sm: 7 }}>
+              <Select
+                inputProps={{ "aria-label": "Pending reason" }}
                 fullWidth
                 size="small"
                 value={pendingData?.reason ?? ""}
@@ -661,11 +675,11 @@ function EditDesign() {
 
             {pendingData.reason === "Others" && (
               <>
-                <Grid size={{xs:12,sm:5}}>
+                <Grid size={{ xs: 12, sm: 5 }}>
                   <Typography>Enter Reason</Typography>
                 </Grid>
 
-                <Grid size={{xs:12,sm:7}}>
+                <Grid size={{ xs: 12, sm: 7 }}>
                   <TextField
                     autoFocus
                     fullWidth

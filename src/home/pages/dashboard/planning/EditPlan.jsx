@@ -1,13 +1,9 @@
+import WorkflowNotice from "../WorkflowNotice";
+import useWorkflow from "../useWorkflow";
 import ProtectedImage from "../../../components/ProtectedImage";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  Box,
-  Modal,
-  Button,
-  Select,
-  MenuItem,
-} from "@mui/material";
+import { Box, Modal, Button, Select, MenuItem } from "@mui/material";
 
 import ArrowBack from "@mui/icons-material/ArrowBack";
 import "./planning.css";
@@ -27,7 +23,7 @@ import {
   useMachineConfig,
 } from "./ComponentRow";
 import { PendingDialog } from "./PlanningDialogs";
-import { useDesign } from "../../../../API/Design_API";
+import { usePlanningData } from "../../../../API/usePlanningData";
 
 const COMPONENT_NAMES = [
   "Lid",
@@ -142,45 +138,17 @@ const generateBookings = (planningSection) => {
   return bookings;
 };
 
-const buildCrossOrderShiftMap = (designs, currentUniqueId) => {
-  const map = {};
-  if (!designs?.length) return map;
-
-  const PLAN_SECTION_KEYS = [
-    "coating_machine_plan",
-    "printing_machine_plan",
-    "varnish_machine_plan",
-  ];
-
-  designs.forEach((d) => {
-    if (d.unique_id === currentUniqueId) return;
-    if (d.planning_status !== 2) return;
-    if (!d.planning_work_details) return;
-
-    PLAN_SECTION_KEYS.forEach((key) => {
-      const bookings = d.planning_work_details?.[key]?.bookings;
-      if (!bookings?.length) return;
-
-      bookings.forEach((b) => {
-        if (!b.machine || !b.shift || !b.shift_from_dt) return;
-        const date = formatDateLocal(b.shift_from_dt);
-        const mapKey = `${b.machine}_${date}_${b.shift}`;
-        const hours = b.allocated_hours ?? SHIFT_CONFIG[b.shift]?.hours ?? 8;
-
-        if (!map[mapKey]) map[mapKey] = { usedHours: 0 };
-        map[mapKey].usedHours += hours;
-      });
-    });
-  });
-
-  return map;
-};
-
 function EditPlan() {
   const navigate = useNavigate();
   const { design } = useLocation()?.state || {};
+  const flow = useWorkflow(design, "planning");
   const machineConfig = useMachineConfig();
-  const { designs } = useDesign();
+  const capacity = usePlanningData(
+    design?.unique_id
+      ? "/design/capacity?exclude=" + encodeURIComponent(design.unique_id)
+      : null,
+  );
+  const unavailable = capacity.loading || !capacity.data?.shifts;
 
   useEffect(() => {
     if (!design) {
@@ -236,10 +204,7 @@ function EditPlan() {
     [design],
   );
 
-  const crossOrderShiftMap = useMemo(
-    () => buildCrossOrderShiftMap(designs, design?.unique_id),
-    [designs, design?.unique_id],
-  );
+  const crossOrderShiftMap = capacity.data?.shifts ?? {};
 
   // Initial empty component map
   const initialComponentsState = useMemo(
@@ -389,6 +354,8 @@ function EditPlan() {
   const handleSubmit = async (status) => {
     try {
       if (status === "FINAL") {
+        if (unavailable)
+          return toast.error("Check machine availability before submitting.");
         const hasIncomplete = Object.values(planningData).some((section) =>
           Object.values(section).some((rows) =>
             rows.some((row) => {
@@ -446,7 +413,7 @@ function EditPlan() {
             : design?.planning_pending_details || {},
       };
 
-      await server.post(`/design/add`, payload);
+      if (!(await flow.save(payload))) return;
 
       toast[status === "PENDING" ? "error" : "success"](
         status === "PENDING"
@@ -472,39 +439,52 @@ function EditPlan() {
         <h2>{title}</h2>
         <div className="np-machine">
           <span>Machine</span>
-            <Select inputProps={{"aria-label": title + " machine"}}
-              size="small"
-              value={sectionMachines[planningKey]}
-              displayEmpty
-              onChange={(e) => {
-                const machine = e.target.value;
-                setSectionMachines((prev) => ({
-                  ...prev,
-                  [planningKey]: machine,
-                }));
-              }}
-              sx={{ minWidth: 180 }}
-            >
-              <MenuItem value="" disabled>
-                Select Machine
-              </MenuItem>
+          <Select
+            inputProps={{ "aria-label": title + " machine" }}
+            size="small"
+            value={sectionMachines[planningKey]}
+            displayEmpty
+            onChange={(e) => {
+              const machine = e.target.value;
+              setSectionMachines((prev) => ({
+                ...prev,
+                [planningKey]: machine,
+              }));
+            }}
+            sx={{ minWidth: 180 }}
+          >
+            <MenuItem value="" disabled>
+              Select Machine
+            </MenuItem>
 
-              {machineConfig[processType]?.machines?.map((m) => (
-                <MenuItem key={m} value={m}>
-                  {m}
-                </MenuItem>
-              ))}
-            </Select>
+            {machineConfig[processType]?.machines?.map((m) => (
+              <MenuItem key={m} value={m}>
+                {m}
+              </MenuItem>
+            ))}
+          </Select>
         </div>
       </div>
       <div className="np-grid np-labels">
-        {["Component", "Sheet size", "Sheets", "Source", "Process", "Start date", "End date", "Shift", "Info"].map(label =>
-          <span key={label}>{label}</span>)}
+        {[
+          "Component",
+          "Sheet size",
+          "Sheets",
+          "Source",
+          "Process",
+          "Start date",
+          "End date",
+          "Shift",
+          "Info",
+        ].map((label) => (
+          <span key={label}>{label}</span>
+        ))}
       </div>
       <div className="np-rows">
         {/* Rows */}
         {filteredComponents.map(([key, component]) => (
           <MemoComponentRow
+            machineConfig={machineConfig}
             key={`${processType}-${key}`}
             component={component}
             name={key}
@@ -534,26 +514,70 @@ function EditPlan() {
     <div className="np-editor">
       <div>
         <header className="np-header">
-          <Link to="/planning_dashboard" aria-label="Back to planning dashboard"><ArrowBack fontSize="small" /></Link>
+          <Link
+            to="/planning_dashboard"
+            aria-label="Back to planning dashboard"
+          >
+            <ArrowBack fontSize="small" />
+          </Link>
           <h1>Production planning</h1>
           <div>
-            <Button variant="outlined" startIcon={<VisibilityIcon />} onClick={handleArtworkView}>Artwork</Button>
-            {sessionStorage.getItem("sidemenus")?.split(",").includes("Machine Calendar") &&
-              <Button startIcon={<CalendarMonthOutlinedIcon />} onClick={() => navigate("/machine_calendar")}>Machine calendar</Button>}
+            <Button
+              variant="outlined"
+              startIcon={<VisibilityIcon />}
+              onClick={handleArtworkView}
+            >
+              Artwork
+            </Button>
+            {sessionStorage
+              .getItem("sidemenus")
+              ?.split(",")
+              .includes("Machine Calendar") && (
+              <Button
+                startIcon={<CalendarMonthOutlinedIcon />}
+                onClick={() => navigate("/machine_calendar")}
+              >
+                Machine calendar
+              </Button>
+            )}
           </div>
         </header>
+        <WorkflowNotice flow={flow} />
+        {capacity.error && (
+          <div role="alert">
+            Machine availability unavailable.{" "}
+            <Button onClick={capacity.retry}>Retry</Button>
+          </div>
+        )}
+        {capacity.loading && (
+          <div role="status">Checking machine availability…</div>
+        )}
         <dl className="np-order">
           {FORM_FIELDS.map(({ label, key, type }) => (
-            <div key={key}><dt>{label}</dt>
-              <dd>{type === "date" ? formData[key]?.split("-").reverse().join("-") || "–" : formData[key] || "–"}</dd>
+            <div key={key}>
+              <dt>{label}</dt>
+              <dd>
+                {type === "date"
+                  ? formData[key]?.split("-").reverse().join("-") || "–"
+                  : formData[key] || "–"}
+              </dd>
             </div>
           ))}
         </dl>
         <nav className="np-jump" aria-label="Jump to process">
-          {["coating", "printing", "varnish"].map((key, i) =>
-            <button key={key} onClick={() => document.getElementById("plan-" + key)?.scrollIntoView({ block: "start" })}>
-              <b>{i + 1}</b>{key}
-            </button>)}
+          {["coating", "printing", "varnish"].map((key, i) => (
+            <button
+              key={key}
+              onClick={() =>
+                document
+                  .getElementById("plan-" + key)
+                  ?.scrollIntoView({ block: "start" })
+              }
+            >
+              <b>{i + 1}</b>
+              {key}
+            </button>
+          ))}
         </nav>
         {/* Machine plan sections */}
         {renderMachineSection(
@@ -585,7 +609,9 @@ function EditPlan() {
               transform: "translate(-50%, -50%)",
               outline: 0,
               maxWidth: "90vw",
-              maxHeight: "90vh", overflow:"auto", width:"min(900px,90vw)",
+              maxHeight: "90vh",
+              overflow: "auto",
+              width: "min(900px,90vw)",
             }}
           >
             <ProtectedImage
@@ -616,9 +642,23 @@ function EditPlan() {
       </div>
 
       <footer>
-        <Button color="inherit" onClick={() => navigate("/planning_dashboard")}>Cancel</Button>
-        <Button variant="outlined" onClick={() => setOpenPending(true)}>Pending</Button>
-        <Button variant="contained" onClick={() => handleSubmit("FINAL")}>Submit</Button>
+        <Button color="inherit" onClick={() => navigate("/planning_dashboard")}>
+          Cancel
+        </Button>
+        <Button
+          variant="outlined"
+          disabled={flow.disabled}
+          onClick={() => setOpenPending(true)}
+        >
+          Pending
+        </Button>
+        <Button
+          variant="contained"
+          disabled={flow.disabled || unavailable}
+          onClick={() => handleSubmit("FINAL")}
+        >
+          {flow.busy ? "Saving…" : "Submit"}
+        </Button>
       </footer>
     </div>
   );

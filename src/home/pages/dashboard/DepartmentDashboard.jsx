@@ -1,11 +1,16 @@
+import useDepartmentPage from "./useDepartmentPage";
 import { Alert, Button, Tooltip, useMediaQuery } from "@mui/material";
 import ListAlt from "@mui/icons-material/ListAlt";
 import Schedule from "@mui/icons-material/Schedule";
 import CheckCircleOutline from "@mui/icons-material/CheckCircleOutlined";
 import Refresh from "@mui/icons-material/Refresh";
 import {
-  MaterialReactTable, MRT_GlobalFilterTextField as GlobalFilterTextField, MRT_ToggleFiltersButton as ToggleFiltersButton,
-  MRT_ShowHideColumnsButton as ShowHideColumnsButton, MRT_ToggleFullScreenButton as ToggleFullScreenButton, MRT_ToggleDensePaddingButton as ToggleDensePaddingButton,
+  MaterialReactTable,
+  MRT_GlobalFilterTextField as GlobalFilterTextField,
+  MRT_ToggleFiltersButton as ToggleFiltersButton,
+  MRT_ShowHideColumnsButton as ShowHideColumnsButton,
+  MRT_ToggleFullScreenButton as ToggleFullScreenButton,
+  MRT_ToggleDensePaddingButton as ToggleDensePaddingButton,
 } from "material-react-table";
 import "./dashboard.css";
 
@@ -39,12 +44,30 @@ const columns = [
   { accessorKey: "saleorder_no", header: "SO No", size: 100 },
   { accessorKey: "customer_name", header: "Customer", size: 210 },
   { accessorKey: "item_description", header: "Size", size: 135 },
-  { accessorKey: "item_quantity", header: "Quantity", size: 105,
-    muiTableBodyCellProps: { align: "right" }, muiTableHeadCellProps: { align: "right" } },
+  {
+    accessorKey: "item_quantity",
+    header: "Quantity",
+    size: 105,
+    muiTableBodyCellProps: { align: "right" },
+    muiTableHeadCellProps: { align: "right" },
+  },
   { accessorKey: "posting_date", header: "SO Date", Cell: dateCell, size: 125 },
-  { id: "start", accessorKey: "posting_date", header: "Start date", Cell: dateCell, size: 125 },
+  {
+    id: "start",
+    accessorKey: "posting_date",
+    header: "Start date",
+    Cell: dateCell,
+    size: 125,
+  },
   { accessorKey: "due_date", header: "End date", Cell: dateCell, size: 125 },
-  { id: "status", header: "Status", Cell: Status, size: 116, enableSorting: false, enableColumnFilter: false },
+  {
+    id: "status",
+    header: "Status",
+    Cell: Status,
+    size: 116,
+    enableSorting: false,
+    enableColumnFilter: false,
+  },
 ];
 
 // Keep the order number, status and customer together on narrow screens.
@@ -58,7 +81,9 @@ const mobileColumns = [
 function Toolbar({ table }) {
   return (
     <div className="nd-toolbar">
-      <strong>Sales orders <small aria-live="polite">{table.getFilteredRowModel().rows.length}</small></strong>
+      <strong>
+        Sales orders <small aria-live="polite">{table.options.rowCount}</small>
+      </strong>
       <GlobalFilterTextField table={table} />
       <div>
         <ToggleFiltersButton table={table} />
@@ -70,48 +95,110 @@ function Toolbar({ table }) {
   );
 }
 
-export default function DepartmentDashboard({
-  title, data, counts, selected, onSelect, onOpen, loading, error, reload,
-  getStatusText, getPendingReason,
-}) {
+const getStatusText = (row) =>
+  ["NEW", "PENDING", "COMPLETED"][row.stageStatus] || "NEW";
+const getPendingReason = (row) => row.pendingReason;
+
+export default function DepartmentDashboard({ title, editor }) {
+  const {
+    page,
+    selected,
+    onSelect,
+    onOpen,
+    loading,
+    error,
+    reload,
+    state,
+    controls,
+  } = useDepartmentPage(editor);
+  const { rows: data, counts, total } = page;
   const mobile = useMediaQuery("(max-width:700px)");
   return (
     <section className="nd-page">
       <div className="nd-head">
         <h1>{title} dashboard</h1>
-        <Button startIcon={<Refresh />} disabled={loading} onClick={reload} variant="outlined">Refresh</Button>
+        <Button
+          startIcon={<Refresh />}
+          disabled={loading}
+          onClick={reload}
+          variant="outlined"
+        >
+          Refresh
+        </Button>
       </div>
-      {error && <Alert severity="error">Could not refresh orders. Use Refresh to try again.</Alert>}
+      {error && (
+        <Alert severity="error">
+          Could not refresh orders. Use Refresh to try again.
+        </Alert>
+      )}
       <div className="nd-summary" role="group" aria-label="Filter by status">
         {filters.map(([id, label, Icon]) => (
-          <button key={id} className={"nd-card nd-" + id} onClick={() => onSelect(id)}
-            aria-pressed={selected === id}>
+          <button
+            key={id}
+            className={"nd-card nd-" + id}
+            onClick={() => onSelect(id)}
+            aria-pressed={selected === id}
+          >
             <span>{label}</span>
-            <b>{(loading || error) && !counts.all ? "–" : counts[id].toLocaleString("en-IN")}</b>
+            <b>
+              {(loading || error) && !counts.all
+                ? "–"
+                : counts[id].toLocaleString("en-IN")}
+            </b>
             <Icon />
           </button>
         ))}
       </div>
       <MaterialReactTable
-        columns={mobile ? mobileColumns : columns} data={data} meta={{ getStatusText, getPendingReason }}
+        columns={mobile ? mobileColumns : columns}
+        data={data}
+        meta={{ getStatusText, getPendingReason }}
+        manualPagination
+        manualSorting
+        manualFiltering
+        autoResetPageIndex={false}
+        enableMultiSort={false}
+        rowCount={total}
+        getRowId={(row) => row.unique_id}
+        muiPaginationProps={{ rowsPerPageOptions: [10, 25, 50, 100] }}
+        muiFilterTextFieldProps={{ inputProps: { maxLength: 120 } }}
+        {...controls}
         enableStickyHeader
         initialState={{ showGlobalFilter: true, density: "compact" }}
         mrtTheme={{ baseBackgroundColor: "#ffffff" }}
-        state={{ isLoading: loading && !counts.all, showProgressBars: loading }}
+        state={{
+          ...state,
+          isLoading: loading && !counts.all,
+          showProgressBars: loading,
+        }}
         renderTopToolbar={Toolbar}
-        muiSearchTextFieldProps={{ placeholder: "Search orders", size: "small", variant: "outlined" }}
+        muiSearchTextFieldProps={{
+          placeholder: "Search orders",
+          inputProps: { maxLength: 120 },
+          size: "small",
+          variant: "outlined",
+        }}
         muiTablePaperProps={{ elevation: 0, className: "nd-table" }}
         muiTableContainerProps={({ table }) => ({
-          sx: { maxHeight: table.getState().isFullScreen ? "calc(100dvh - 150px)" : "max(310px, calc(100dvh - 425px))" },
+          sx: {
+            maxHeight: table.getState().isFullScreen
+              ? "calc(100dvh - 150px)"
+              : "max(310px, calc(100dvh - 425px))",
+          },
         })}
         muiTableBodyRowProps={({ row }) => ({
-          tabIndex: 0, onClick: () => onOpen(row),
-          onKeyDown: e => {
+          tabIndex: 0,
+          onClick: () => onOpen(row),
+          onKeyDown: (e) => {
             if (e.key === "Enter" && e.target === e.currentTarget) onOpen(row);
           },
         })}
-        localization={{ noRecordsToDisplay: error ? "Orders unavailable" : "No orders in this view",
-          noResultsFound: "No matches. Try a different search or filter." }}
+        localization={{
+          noRecordsToDisplay: error
+            ? "Orders unavailable"
+            : "No orders in this view",
+          noResultsFound: "No matches. Try a different search or filter.",
+        }}
       />
     </section>
   );

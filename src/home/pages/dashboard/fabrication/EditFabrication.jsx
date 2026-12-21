@@ -1,5 +1,11 @@
+import useWorkflow from "../useWorkflow";
 import ProtectedImage from "../../../components/ProtectedImage";
-import { ProductionPage, FinishRow, OutputFields, Completion } from "../Production";
+import {
+  ProductionPage,
+  FinishRow,
+  OutputFields,
+  Completion,
+} from "../Production";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
@@ -44,7 +50,6 @@ const COMPONENT_NAMES = [
 
 // Helper Functions
 
-
 // Cell Component
 const ComponentRow = ({
   component,
@@ -77,9 +82,16 @@ const ComponentRow = ({
   const status = statusMap[name] || "No";
 
   return (
-    <FinishRow name={name} component={component} onViewFile={onViewFile}
-      sheets={varnishPrintedSheets} calculated={originalSheets}>
-      <OutputFields {...{ name, outputMap, outputErrors, setOutputMap, setOutputErrors }} />
+    <FinishRow
+      name={name}
+      component={component}
+      onViewFile={onViewFile}
+      sheets={varnishPrintedSheets}
+      calculated={originalSheets}
+    >
+      <OutputFields
+        {...{ name, outputMap, outputErrors, setOutputMap, setOutputErrors }}
+      />
       <Completion value={status} onChange={handleStatusChange} />
     </FinishRow>
   );
@@ -90,8 +102,9 @@ function EditFabrication() {
   const navigate = useNavigate();
   const location = useLocation();
   const { design } = location?.state || {};
+  const flow = useWorkflow(design, "fabrication");
 
-  const draftKey = `fabrication_draft_${design?.unique_id}`;
+  const draftKey = `fabrication_draft_${design?.unique_id}_v${flow.version}`;
 
   // State
   const [open, setOpen] = useState(false);
@@ -328,7 +341,7 @@ function EditFabrication() {
         }),
       };
 
-      await server.post("/design/add", payload);
+      if (!(await flow.save(payload))) return;
       sessionStorage.removeItem(draftKey);
       toast[type === "PENDING" ? "info" : "success"](
         type === "PENDING"
@@ -338,7 +351,9 @@ function EditFabrication() {
       navigate("/fabrication_dashboard");
     } catch (error) {
       console.error(error);
-      toast.error("Failed to Save Fabrication");
+      toast.error(
+        error.response?.data?.message || "Failed to Save Fabrication",
+      );
     }
   };
 
@@ -352,34 +367,44 @@ function EditFabrication() {
   return (
     <Box>
       <Box>
-        <ProductionPage title="Fabrication" dashboard="/fabrication_dashboard"
-          order={formData} artwork={design?.art_work} onView={handleArtworkView}
-          onCancel={handleCancel} onPending={() => setOpenPending(true)} onSubmit={() => handleSubmit("FINAL")}>
-        <section className="pr-panel">
-          <div className="pr-title"><h2>Component output</h2></div>
-          <div className="pr-list">
-            {Object.entries(components)
-              .filter(([key]) =>
-                Object.keys(design?.components || {}).includes(key),
-              )
-              .map(([key, component]) => (
-                <ComponentRow
-                  key={key}
-                  component={component}
-                  name={key}
-                  onViewFile={handleViewFile}
-                  totalQty={design?.item_quantity}
-                  design={design}
-                  statusMap={statusMap}
-                  setStatusMap={setStatusMap}
-                  outputMap={outputMap}
-                  setOutputMap={setOutputMap}
-                  outputErrors={outputErrors}
-                  setOutputErrors={setOutputErrors}
-                />
-              ))}
-          </div>
-        </section>
+        <ProductionPage
+          flow={flow}
+          title="Fabrication"
+          dashboard="/fabrication_dashboard"
+          order={formData}
+          artwork={design?.art_work}
+          onView={handleArtworkView}
+          onCancel={handleCancel}
+          onPending={() => setOpenPending(true)}
+          onSubmit={() => handleSubmit("FINAL")}
+        >
+          <section className="pr-panel">
+            <div className="pr-title">
+              <h2>Component output</h2>
+            </div>
+            <div className="pr-list">
+              {Object.entries(components)
+                .filter(([key]) =>
+                  Object.keys(design?.components || {}).includes(key),
+                )
+                .map(([key, component]) => (
+                  <ComponentRow
+                    key={key}
+                    component={component}
+                    name={key}
+                    onViewFile={handleViewFile}
+                    totalQty={design?.item_quantity}
+                    design={design}
+                    statusMap={statusMap}
+                    setStatusMap={setStatusMap}
+                    outputMap={outputMap}
+                    setOutputMap={setOutputMap}
+                    outputErrors={outputErrors}
+                    setOutputErrors={setOutputErrors}
+                  />
+                ))}
+            </div>
+          </section>
         </ProductionPage>
 
         {/* File Preview Modal */}
@@ -392,7 +417,9 @@ function EditFabrication() {
               transform: "translate(-50%, -50%)",
               outline: 0,
               maxWidth: "90vw",
-              maxHeight: "90vh", overflow: "auto", width: "min(900px, 90vw)",
+              maxHeight: "90vh",
+              overflow: "auto",
+              width: "min(900px, 90vw)",
             }}
           >
             <ProtectedImage
@@ -409,7 +436,8 @@ function EditFabrication() {
         </Modal>
 
         {/* Pending Dialog */}
-        <Dialog className="pr-dialog"
+        <Dialog
+          className="pr-dialog"
           open={openPending}
           onClose={() => setOpenPending(false)}
           maxWidth="sm"
@@ -422,7 +450,8 @@ function EditFabrication() {
             <Typography variant="h6" fontWeight="bold" color="text.primary">
               Pending
             </Typography>
-            <IconButton aria-label="Close"
+            <IconButton
+              aria-label="Close"
               onClick={() => setOpenPending(false)}
               sx={{ color: "#3b3b3b" }}
             >
@@ -432,11 +461,12 @@ function EditFabrication() {
 
           <DialogContent dividers>
             <Grid container spacing={2}>
-              <Grid size={{xs:12,sm:5}}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <Typography>Reason for Pending</Typography>
               </Grid>
-              <Grid size={{xs:12,sm:7}}>
-                <Select inputProps={{"aria-label":"Pending reason"}}
+              <Grid size={{ xs: 12, sm: 7 }}>
+                <Select
+                  inputProps={{ "aria-label": "Pending reason" }}
                   fullWidth
                   size="small"
                   value={pendingData?.reason ?? ""}
@@ -459,10 +489,10 @@ function EditFabrication() {
 
               {pendingData.reason === "Others" && (
                 <>
-                  <Grid size={{xs:12,sm:5}}>
+                  <Grid size={{ xs: 12, sm: 5 }}>
                     <Typography>Enter Reason</Typography>
                   </Grid>
-                  <Grid size={{xs:12,sm:7}}>
+                  <Grid size={{ xs: 12, sm: 7 }}>
                     <TextField
                       autoFocus
                       fullWidth
@@ -486,7 +516,8 @@ function EditFabrication() {
 
           <DialogActions sx={{ justifyContent: "flex-end", p: 2, gap: 2 }}>
             <Button
-              variant="outlined" color="inherit"
+              variant="outlined"
+              color="inherit"
               onClick={() => setOpenPending(false)}
               sx={{ minWidth: 100 }}
             >

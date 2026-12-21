@@ -4,7 +4,7 @@ import Schedule from "@mui/icons-material/Schedule";
 import { useMediaQuery } from "@mui/material";
 import "./machineCalendar.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useDesign } from "../../../../API/Design_API";
+import { usePlanningData } from "../../../../API/usePlanningData";
 import FullCalendar from "@fullcalendar/react";
 import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
 import interactionPlugin from "@fullcalendar/interaction";
@@ -100,7 +100,17 @@ const useDynamicMachines = () => {
 };
 
 function MachineCalendar() {
-  const { designs } = useDesign();
+  const [range, setRange] = useState(null);
+  const datesSet = React.useCallback(({ start, end }) => {
+    setRange(
+      "/design/calendar?from=" +
+        dayjs(start).format("YYYY-MM-DD") +
+        "&to=" +
+        dayjs(end).format("YYYY-MM-DD"),
+    );
+  }, []);
+  const calendar = usePlanningData(range);
+  const designs = calendar.data?.designs;
   const calRef = useRef(null);
   const narrow = useMediaQuery("(max-width:800px)");
   const [tip, setTip] = useState(null);
@@ -118,7 +128,7 @@ function MachineCalendar() {
         if (!bookings?.length) return [];
 
         return bookings.map((b, i) => ({
-          id: `${d.saleorder_no}-${label}-${b.component}-${b.process}-${i}`,
+          id: `${d.unique_id}-${label}-${b.component}-${b.process}-${i}`,
           resourceId: b.machine,
           title: d.saleorder_no,
           start: b.shift_from_dt ?? null,
@@ -136,15 +146,11 @@ function MachineCalendar() {
     });
   }, [designs, machineColors]);
 
-  const stats = useMemo(() => {
-    const sos = new Set(),
-      machines = new Set();
-    events.forEach((e) => {
-      sos.add(e.extendedProps.soNumber);
-      machines.add(e.resourceId);
-    });
-    return { orders: sos.size, machines: machines.size, shifts: events.length };
-  }, [events]);
+  const stats = calendar.data?.stats ?? {
+    orders: "–",
+    machines: "–",
+    shifts: "–",
+  };
 
   const onEventEnter = (info) => {
     const { customer, process, component, soNumber, machine } =
@@ -175,8 +181,6 @@ function MachineCalendar() {
 
   return (
     <>
-
-
       <div className="mc-root">
         {/* Header */}
         <div className="mc-header">
@@ -225,6 +229,13 @@ function MachineCalendar() {
           ))}
         </div>
 
+        {calendar.error && (
+          <div role="alert">
+            Could not load shifts.{" "}
+            <button onClick={calendar.retry}>Retry</button>
+          </div>
+        )}
+        {calendar.loading && <span role="status">Loading shifts…</span>}
         {/* Calendar */}
         {loading ? (
           <div className="mc-skeleton">
@@ -235,6 +246,7 @@ function MachineCalendar() {
           <div className="mc-cal-shell">
             <FullCalendar
               ref={calRef}
+              datesSet={datesSet}
               plugins={[resourceTimelinePlugin, interactionPlugin]}
               schedulerLicenseKey="GPL-My-Project-Is-Open-Source"
               initialView="resourceTimelineMonth"

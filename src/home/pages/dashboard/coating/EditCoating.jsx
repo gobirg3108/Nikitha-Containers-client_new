@@ -1,3 +1,4 @@
+import useWorkflow from "../useWorkflow";
 import ProtectedImage from "../../../components/ProtectedImage";
 import { ProductionPage, Crew, Process, OutputFields } from "../Production";
 import { useEffect, useMemo, useState } from "react";
@@ -302,12 +303,13 @@ function EditCoating() {
   const navigate = useNavigate();
   const location = useLocation();
   const { design } = location?.state || {};
+  const flow = useWorkflow(design, "coating");
   const { getByType } = useEmployee();
 
   const coatingInstructors = getByType("instructor", "coating");
   const coatingOperators = getByType("operator", "coating");
 
-  const draftKey = `coating_draft_${design?.unique_id}`;
+  const draftKey = `coating_draft_${design?.unique_id}_v${flow.version}`;
 
   // State
   const [instructorName, setInstructorName] = useState("");
@@ -636,7 +638,7 @@ function EditCoating() {
         }),
       };
 
-      await server.post("/design/add", payload);
+      if (!(await flow.save(payload))) return;
       sessionStorage.removeItem(draftKey);
       toast[type === "PENDING" ? "info" : "success"](
         type === "PENDING" ? "Moved to Pending" : "Coating Saved Successfully",
@@ -644,7 +646,7 @@ function EditCoating() {
       navigate("/coating_dashboard");
     } catch (error) {
       console.error(error);
-      toast.error("Failed to Save Coating");
+      toast.error(error.response?.data?.message || "Failed to Save Coating");
     }
   };
 
@@ -659,6 +661,7 @@ function EditCoating() {
     <Box>
       <Box>
         <ProductionPage
+          flow={flow}
           title="Coating"
           dashboard="/coating_dashboard"
           order={formData}

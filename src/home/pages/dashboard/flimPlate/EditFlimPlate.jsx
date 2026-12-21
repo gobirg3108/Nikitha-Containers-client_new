@@ -1,3 +1,4 @@
+import useWorkflow from "../useWorkflow";
 import ProtectedImage from "../../../components/ProtectedImage";
 import OrderEditor from "../OrderEditor";
 import { useState, useEffect, useMemo } from "react";
@@ -26,7 +27,16 @@ import "../../../pages/pagestyle.scss";
 import server from "../../../../server/server";
 import { toast } from "react-toastify";
 
-const headers = ["Component", "L × B × T", "Ups", "Sheets", "Source file", "PM details", "Film available", "Plate number"];
+const headers = [
+  "Component",
+  "L × B × T",
+  "Ups",
+  "Sheets",
+  "Source file",
+  "PM details",
+  "Film available",
+  "Plate number",
+];
 
 // Component Row Start Here
 const ComponentRow = ({
@@ -92,7 +102,8 @@ const ComponentRow = ({
         <Box sx={{ display: "flex", alignItems: "center", columnGap: 2.5 }}>
           <div className="ne-content">
             <button
-              className="ne-view" aria-label={"View Source file for " + name}
+              className="ne-view"
+              aria-label={"View Source file for " + name}
               onClick={() => onViewFile(name)}
               style={{ cursor: "pointer" }}
             >
@@ -105,7 +116,8 @@ const ComponentRow = ({
         <Box sx={{ display: "flex", alignItems: "center", columnGap: 2.5 }}>
           <div className="ne-content">
             <button
-              className="ne-view" aria-label={"View PM details for " + name}
+              className="ne-view"
+              aria-label={"View PM details for " + name}
               style={{ cursor: "pointer" }}
               onClick={() => onViewPMDetails(name)}
             >
@@ -116,7 +128,8 @@ const ComponentRow = ({
       </div>
       <div className="ne-cell" data-label={headers[6]}>
         <div className="ne-content">
-          <ToggleButtonGroup aria-label={"Film available for " + name}
+          <ToggleButtonGroup
+            aria-label={"Film available for " + name}
             exclusive
             size="small"
             value={component?.filmAvailable || "No"}
@@ -188,6 +201,7 @@ function EditFlimPlate() {
   const navigate = useNavigate();
   const location = useLocation();
   const { design } = location?.state || {};
+  const flow = useWorkflow(design, "flim_plate");
 
   const [formData] = useState({
     customer_name: design?.customer_name || "",
@@ -328,8 +342,6 @@ function EditFlimPlate() {
     }));
   };
 
-
-
   const handleViewPMDetails = (componentName) => {
     const component = components[componentName];
 
@@ -400,7 +412,7 @@ function EditFlimPlate() {
     };
 
     try {
-      await server.post("/design/add", payload);
+      if (!(await flow.save(payload))) return;
 
       if (type === "PENDING") {
         toast.error("Design moved to Pending");
@@ -425,7 +437,9 @@ function EditFlimPlate() {
     transform: "translate(-50%, -50%)",
     outline: 0,
     maxWidth: "90vw",
-    maxHeight: "90vh", overflow: "auto", width: "min(900px, 90vw)",
+    maxHeight: "90vh",
+    overflow: "auto",
+    width: "min(900px, 90vw)",
   };
 
   const hasEntries = (obj) => Object.keys(obj || {}).length > 0;
@@ -461,6 +475,7 @@ function EditFlimPlate() {
     <Box>
       <Box>
         <OrderEditor
+          flow={flow}
           stage="film"
           order={formData}
           headers={headers}
@@ -469,21 +484,21 @@ function EditFlimPlate() {
           onPending={() => setOpenPending(true)}
           onSubmit={() => handleSubmit("FINAL")}
         >
-            {Object.entries(components)
-              .filter(([key]) =>
-                Object.keys(design?.components || {}).includes(key),
-              )
-              .map(([key, component]) => (
-                <ComponentRow
-                  key={key}
-                  component={component}
-                  name={key}
-                  onViewFile={handleViewFile}
-                  onChangeField={handleComponentChange}
-                  onViewPMDetails={handleViewPMDetails}
-                  totalQty={design?.item_quantity}
-                />
-              ))}
+          {Object.entries(components)
+            .filter(([key]) =>
+              Object.keys(design?.components || {}).includes(key),
+            )
+            .map(([key, component]) => (
+              <ComponentRow
+                key={key}
+                component={component}
+                name={key}
+                onViewFile={handleViewFile}
+                onChangeField={handleComponentChange}
+                onViewPMDetails={handleViewPMDetails}
+                totalQty={design?.item_quantity}
+              />
+            ))}
         </OrderEditor>
 
         {/* File Preview Modal */}
@@ -503,7 +518,8 @@ function EditFlimPlate() {
         </Modal>
 
         {/* Printing Manager Modal */}
-        <Dialog className="ne-dialog"
+        <Dialog
+          className="ne-dialog"
           open={openPMModal}
           onClose={() => setOpenPMModal(false)}
           fullWidth
@@ -618,7 +634,8 @@ function EditFlimPlate() {
         </Dialog>
 
         {/* Pending Dialog */}
-        <Dialog className="ne-dialog"
+        <Dialog
+          className="ne-dialog"
           open={openPending}
           onClose={() => setOpenPending(false)}
           maxWidth="sm"
@@ -635,7 +652,8 @@ function EditFlimPlate() {
               Pending
             </Typography>
 
-            <IconButton aria-label="Close"
+            <IconButton
+              aria-label="Close"
               onClick={() => setOpenPending(false)}
               sx={{ color: "#3b3b3b" }}
             >
@@ -645,11 +663,12 @@ function EditFlimPlate() {
 
           <DialogContent dividers>
             <Grid container spacing={2}>
-              <Grid size={{xs:12,sm:5}}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <Typography>Reason for Pending</Typography>
               </Grid>
-              <Grid size={{xs:12,sm:7}}>
-                <Select inputProps={{"aria-label":"Pending reason"}}
+              <Grid size={{ xs: 12, sm: 7 }}>
+                <Select
+                  inputProps={{ "aria-label": "Pending reason" }}
                   fullWidth
                   size="small"
                   value={pendingData?.reason ?? ""}
@@ -676,11 +695,11 @@ function EditFlimPlate() {
 
               {pendingData.reason === "Others" && (
                 <>
-                  <Grid size={{xs:12,sm:5}}>
+                  <Grid size={{ xs: 12, sm: 5 }}>
                     <Typography>Enter Reason</Typography>
                   </Grid>
 
-                  <Grid size={{xs:12,sm:7}}>
+                  <Grid size={{ xs: 12, sm: 7 }}>
                     <TextField
                       autoFocus
                       fullWidth

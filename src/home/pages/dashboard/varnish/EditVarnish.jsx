@@ -1,3 +1,4 @@
+import useWorkflow from "../useWorkflow";
 import ProtectedImage from "../../../components/ProtectedImage";
 import { ProductionPage, Crew, Process, OutputFields } from "../Production";
 import { useEffect, useMemo, useState } from "react";
@@ -44,7 +45,6 @@ const COMPONENT_NAMES = [
 ];
 
 // Helper Functions
-
 
 const extractKeysWithSequence = (obj) => {
   if (!obj || typeof obj !== "object") return [];
@@ -267,13 +267,31 @@ const ComponentRow = ({
             : timer.coTotalMs;
 
         return (
-          <Process key={index} name={name} component={component} process={process}
-            sheets={printingteamPrintedSheets} calculated={originalSheets} onViewFile={onViewFile}
-            plan={getPlanningDetails(design, name, process, "varnish_machine_plan")}
-            timer={timer} status={status} start={() => handleStart(index)} stop={() => handleStop(index)}
-            toggle={() => handleCoToggle(index)} complete={value => handleStatusChange(index, value)}
-            startTime={timer.startTime ? labelStartTime : ""} clock={insideLiveTime}
-            end={endTimeText} idle={msToHMS(liveCoMs)} total={totalTimeText}
+          <Process
+            key={index}
+            name={name}
+            component={component}
+            process={process}
+            sheets={printingteamPrintedSheets}
+            calculated={originalSheets}
+            onViewFile={onViewFile}
+            plan={getPlanningDetails(
+              design,
+              name,
+              process,
+              "varnish_machine_plan",
+            )}
+            timer={timer}
+            status={status}
+            start={() => handleStart(index)}
+            stop={() => handleStop(index)}
+            toggle={() => handleCoToggle(index)}
+            complete={(value) => handleStatusChange(index, value)}
+            startTime={timer.startTime ? labelStartTime : ""}
+            clock={insideLiveTime}
+            end={endTimeText}
+            idle={msToHMS(liveCoMs)}
+            total={totalTimeText}
           />
         );
       })}
@@ -286,12 +304,13 @@ function EditVarnish() {
   const navigate = useNavigate();
   const location = useLocation();
   const { design } = location?.state || {};
+  const flow = useWorkflow(design, "varnish");
   const { getByType } = useEmployee();
 
   const varnishInstructors = getByType("instructor", "varnish");
   const varnishOperators = getByType("operator", "varnish");
 
-  const draftKey = `varnish_draft_${design?.unique_id}`;
+  const draftKey = `varnish_draft_${design?.unique_id}_v${flow.version}`;
 
   // State
   const [instructorName, setInstructorName] = useState("");
@@ -621,7 +640,7 @@ function EditVarnish() {
         }),
       };
 
-      await server.post("/design/add", payload);
+      if (!(await flow.save(payload))) return;
       sessionStorage.removeItem(draftKey);
       toast[type === "PENDING" ? "info" : "success"](
         type === "PENDING" ? "Moved to Pending" : "Varnish Saved Successfully",
@@ -629,7 +648,7 @@ function EditVarnish() {
       navigate("/varnish_dashboard");
     } catch (error) {
       console.error(error);
-      toast.error("Failed to Save Varnish");
+      toast.error(error.response?.data?.message || "Failed to Save Varnish");
     }
   };
 
@@ -643,65 +662,98 @@ function EditVarnish() {
   return (
     <Box>
       <Box>
-        <ProductionPage title="Varnish" dashboard="/varnish_dashboard"
-          order={formData} artwork={design?.art_work} onView={handleArtworkView}
-          onCancel={handleCancel} onPending={() => setOpenPending(true)} onSubmit={() => handleSubmit("FINAL")}>
-        <Crew instructors={varnishInstructors} operators={varnishOperators}
-          {...{ planningData, instructorName, instructorError, setInstructorName, setInstructorError,
-            operatorMap, operatorErrors, setOperatorMap, setOperatorErrors }} />
-        <section className="pr-panel">
-          <div className="pr-title"><h2>Production runs</h2></div>
-          <div className="pr-list">
-            {Object.entries(components)
-              .filter(([key]) =>
-                Object.keys(design?.components || {}).includes(key),
-              )
-              .map(([key, component]) => (
-                <ComponentRow
-                  key={key}
-                  component={component}
-                  name={key}
-                  onViewFile={handleViewFile}
-                  totalQty={design?.item_quantity}
-                  design={design}
-                  timers={varnishState[key]?.timers || {}}
-                  statusMap={varnishState[key]?.statusMap || {}}
-                  setTimers={(val) =>
-                    setvarnishState((prev) => ({
-                      ...prev,
-                      [key]: {
-                        ...prev[key],
-                        timers:
-                          typeof val === "function"
-                            ? val(prev[key]?.timers || {})
-                            : val,
-                      },
-                    }))
-                  }
-                  setStatusMap={(val) =>
-                    setvarnishState((prev) => ({
-                      ...prev,
-                      [key]: {
-                        ...prev[key],
-                        statusMap:
-                          typeof val === "function"
-                            ? val(prev[key]?.statusMap || {})
-                            : val,
-                      },
-                    }))
-                  }
+        <ProductionPage
+          flow={flow}
+          title="Varnish"
+          dashboard="/varnish_dashboard"
+          order={formData}
+          artwork={design?.art_work}
+          onView={handleArtworkView}
+          onCancel={handleCancel}
+          onPending={() => setOpenPending(true)}
+          onSubmit={() => handleSubmit("FINAL")}
+        >
+          <Crew
+            instructors={varnishInstructors}
+            operators={varnishOperators}
+            {...{
+              planningData,
+              instructorName,
+              instructorError,
+              setInstructorName,
+              setInstructorError,
+              operatorMap,
+              operatorErrors,
+              setOperatorMap,
+              setOperatorErrors,
+            }}
+          />
+          <section className="pr-panel">
+            <div className="pr-title">
+              <h2>Production runs</h2>
+            </div>
+            <div className="pr-list">
+              {Object.entries(components)
+                .filter(([key]) =>
+                  Object.keys(design?.components || {}).includes(key),
+                )
+                .map(([key, component]) => (
+                  <ComponentRow
+                    key={key}
+                    component={component}
+                    name={key}
+                    onViewFile={handleViewFile}
+                    totalQty={design?.item_quantity}
+                    design={design}
+                    timers={varnishState[key]?.timers || {}}
+                    statusMap={varnishState[key]?.statusMap || {}}
+                    setTimers={(val) =>
+                      setvarnishState((prev) => ({
+                        ...prev,
+                        [key]: {
+                          ...prev[key],
+                          timers:
+                            typeof val === "function"
+                              ? val(prev[key]?.timers || {})
+                              : val,
+                        },
+                      }))
+                    }
+                    setStatusMap={(val) =>
+                      setvarnishState((prev) => ({
+                        ...prev,
+                        [key]: {
+                          ...prev[key],
+                          statusMap:
+                            typeof val === "function"
+                              ? val(prev[key]?.statusMap || {})
+                              : val,
+                        },
+                      }))
+                    }
+                  />
+                ))}
+            </div>
+          </section>
+          <section className="pr-panel">
+            <div className="pr-title">
+              <h2>Component output</h2>
+            </div>
+            {Object.keys(design?.components || {}).map((name) => (
+              <div className="pr-output" key={name}>
+                <strong>{name}</strong>
+                <OutputFields
+                  {...{
+                    name,
+                    outputMap,
+                    outputErrors,
+                    setOutputMap,
+                    setOutputErrors,
+                  }}
                 />
-              ))}
-          </div>
-        </section>
-        <section className="pr-panel">
-          <div className="pr-title"><h2>Component output</h2></div>
-          {Object.keys(design?.components || {}).map(name =>
-            <div className="pr-output" key={name}>
-              <strong>{name}</strong>
-              <OutputFields {...{ name, outputMap, outputErrors, setOutputMap, setOutputErrors }} />
-            </div>)}
-        </section>
+              </div>
+            ))}
+          </section>
         </ProductionPage>
 
         {/* File Preview Modal */}
@@ -714,7 +766,9 @@ function EditVarnish() {
               transform: "translate(-50%, -50%)",
               outline: 0,
               maxWidth: "90vw",
-              maxHeight: "90vh", overflow: "auto", width: "min(900px, 90vw)",
+              maxHeight: "90vh",
+              overflow: "auto",
+              width: "min(900px, 90vw)",
             }}
           >
             <ProtectedImage
@@ -731,7 +785,8 @@ function EditVarnish() {
         </Modal>
 
         {/* Pending Dialog */}
-        <Dialog className="pr-dialog"
+        <Dialog
+          className="pr-dialog"
           open={openPending}
           onClose={() => setOpenPending(false)}
           maxWidth="sm"
@@ -744,7 +799,8 @@ function EditVarnish() {
             <Typography variant="h6" fontWeight="bold" color="text.primary">
               Pending
             </Typography>
-            <IconButton aria-label="Close"
+            <IconButton
+              aria-label="Close"
               onClick={() => setOpenPending(false)}
               sx={{ color: "#3b3b3b" }}
             >
@@ -754,11 +810,12 @@ function EditVarnish() {
 
           <DialogContent dividers>
             <Grid container spacing={2}>
-              <Grid size={{xs:12,sm:5}}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <Typography>Reason for Pending</Typography>
               </Grid>
-              <Grid size={{xs:12,sm:7}}>
-                <Select inputProps={{"aria-label":"Pending reason"}}
+              <Grid size={{ xs: 12, sm: 7 }}>
+                <Select
+                  inputProps={{ "aria-label": "Pending reason" }}
                   fullWidth
                   size="small"
                   value={pendingData?.reason ?? ""}
@@ -781,10 +838,10 @@ function EditVarnish() {
 
               {pendingData.reason === "Others" && (
                 <>
-                  <Grid size={{xs:12,sm:5}}>
+                  <Grid size={{ xs: 12, sm: 5 }}>
                     <Typography>Enter Reason</Typography>
                   </Grid>
-                  <Grid size={{xs:12,sm:7}}>
+                  <Grid size={{ xs: 12, sm: 7 }}>
                     <TextField
                       autoFocus
                       fullWidth
@@ -808,7 +865,8 @@ function EditVarnish() {
 
           <DialogActions sx={{ justifyContent: "flex-end", p: 2, gap: 2 }}>
             <Button
-              variant="outlined" color="inherit"
+              variant="outlined"
+              color="inherit"
               onClick={() => setOpenPending(false)}
               sx={{ minWidth: 100 }}
             >
