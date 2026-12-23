@@ -1,3 +1,4 @@
+import TextField from "@mui/material/TextField";
 import WorkflowNotice from "../WorkflowNotice";
 import useWorkflow from "../useWorkflow";
 import ProtectedImage from "../../../components/ProtectedImage";
@@ -184,6 +185,9 @@ function EditPlan() {
     telephone: design?.telephone || "",
   });
 
+  const [available, setAvailable] = useState(
+    design?.planning_work_details?.availableSheets || {},
+  );
   const [planningData, setPlanningData] = useState({
     coating: {},
     printing: {},
@@ -375,6 +379,14 @@ function EditPlan() {
         }
       }
 
+      if (
+        Object.values(available).some(
+          (v) =>
+            v !== "" &&
+            (!/^\d+$/.test(String(v)) || !Number.isSafeInteger(Number(v))),
+        )
+      )
+        return toast.error("Check available sheet counts.");
       const coatingBk = generateBookings(planningData.coating);
       const printingBk = generateBookings(planningData.printing);
       const varnishBk = generateBookings(planningData.varnish);
@@ -398,6 +410,11 @@ function EditPlan() {
         unique_id: design.unique_id,
         planning_status: planningStatus,
         planning_work_details: {
+          availableSheets: Object.fromEntries(
+            Object.entries(available)
+              .filter(([, v]) => v !== "")
+              .map(([k, v]) => [k, Number(v)]),
+          ),
           coating_machine_plan: { bookings: coatingBk },
           printing_machine_plan: { bookings: printingBk },
           varnish_machine_plan: { bookings: varnishBk },
@@ -579,6 +596,29 @@ function EditPlan() {
             </button>
           ))}
         </nav>
+        {filteredComponents.length > 0 && (
+          <section className="np-panel" style={{ padding: 16 }}>
+            <h3>Available sheets for this order</h3>
+            <p>
+              Enter the verified allocation for each component. Leave unknown
+              quantities blank.
+            </p>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              {filteredComponents.map(([k, c]) => (
+                <TextField
+                  key={k}
+                  size="small"
+                  label={k + " · Required " + (c.sheets || "—")}
+                  value={available[k] ?? ""}
+                  onChange={(e) =>
+                    setAvailable({ ...available, [k]: e.target.value })
+                  }
+                  inputProps={{ inputMode: "numeric" }}
+                />
+              ))}
+            </div>
+          </section>
+        )}
         {/* Machine plan sections */}
         {renderMachineSection(
           "Coating plan",

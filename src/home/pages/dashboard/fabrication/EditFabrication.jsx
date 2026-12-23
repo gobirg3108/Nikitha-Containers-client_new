@@ -104,6 +104,9 @@ function EditFabrication() {
   const { design } = location?.state || {};
   const flow = useWorkflow(design, "fabrication");
 
+  const [units, setUnits] = useState(
+    design?.fabrication_work_details?.units ?? "",
+  );
   const draftKey = `fabrication_draft_${design?.unique_id}_v${flow.version}`;
 
   // State
@@ -214,6 +217,7 @@ function EditFabrication() {
     if (savedDraft) {
       try {
         const parsed = JSON.parse(savedDraft);
+        if (parsed.units != null) setUnits(parsed.units);
         setOutputMap(parsed?.outputMap || {});
         setStatusMap(parsed?.statusMap || {});
       } catch (error) {
@@ -225,9 +229,9 @@ function EditFabrication() {
   // Save session draft
   useEffect(() => {
     if (!design?.unique_id) return;
-    const saveData = { outputMap, statusMap };
+    const saveData = { units, outputMap, statusMap };
     sessionStorage.setItem(draftKey, JSON.stringify(saveData));
-  }, [outputMap, statusMap, design]);
+  }, [units, outputMap, statusMap, design]);
 
   // Cleanup blob URL
   useEffect(() => {
@@ -298,6 +302,11 @@ function EditFabrication() {
   };
 
   const handleSubmit = async (type) => {
+    if (
+      units !== "" &&
+      (!/^\d+$/.test(String(units)) || !Number.isSafeInteger(Number(units)))
+    )
+      return toast.error("Enter whole units or leave blank.");
     try {
       const outputValid = validateComponentOutput();
 
@@ -337,6 +346,7 @@ function EditFabrication() {
             : design?.fabrication_pending_details || {},
         ),
         fabrication_work_details: JSON.stringify({
+          units: units === "" ? null : Number(units),
           components: cwdComponents,
         }),
       };
@@ -378,6 +388,18 @@ function EditFabrication() {
           onPending={() => setOpenPending(true)}
           onSubmit={() => handleSubmit("FINAL")}
         >
+          <section className="pr-panel">
+            <label style={{ display: "block", padding: 16 }}>
+              Finished units · cumulative
+              <input
+                style={{ marginLeft: 12, padding: 9, maxWidth: "95%" }}
+                inputMode="numeric"
+                value={units}
+                onChange={(e) => setUnits(e.target.value)}
+                placeholder="Leave blank if unknown"
+              />
+            </label>
+          </section>
           <section className="pr-panel">
             <div className="pr-title">
               <h2>Component output</h2>
